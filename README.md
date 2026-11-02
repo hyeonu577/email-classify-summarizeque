@@ -33,6 +33,7 @@ Emails are fetched via IMAP, classified using a logistic regression classifier w
 3. **Rule-based filtering**: Skip or trash emails matching subject/sender/body keywords
 4. **ML classification**: Classify via OpenAI text embeddings + logistic regression
 5. **Additional checks**: Detect reply threads, lab emails, and user mentions
+   - **Resend filter**: Non-trash, non-reply mail whose subject has a resend marker (`resend_markers` in `constants.json`) or whose body nearly matches a mail from the last 90 days (`email_history` table) is judged by Claude Sonnet. Plain resends become TRASH; submission deadlines, same-day events, corrections, new alerts, and personal nudges stay. If the check fails, the mail stays
 6. **Summarization**: Apply category-specific summarization strategies (general / reply / lab). Images in the body are downloaded on the Pi and sent to Claude as base64, because the SNU bulk-mail image server blocks Claude's URL fetcher
 7. **Follow-up actions**:
    - Forward summary to self via email
@@ -60,7 +61,7 @@ snu_mail/
 ├── lab-email-address          # Lab-related email address list
 ├── credentials.json           # Gmail OAuth client credentials
 ├── token.json                 # Gmail OAuth token
-├── checked_items.db           # SQLite DB tracking processed emails
+├── checked_items.db           # SQLite DB tracking processed emails, plus 90 days of email bodies for the resend filter
 ├── trash_can/                 # Temporary storage for trashed email JSON files
 ├── jsonl_file_folder/         # Legacy JSONL files from the former OpenAI Batch API (no longer written)
 ├── true_calendar/             # CalDAV calendar module (git submodule)
