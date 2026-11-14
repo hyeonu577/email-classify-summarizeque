@@ -57,6 +57,8 @@ _REPLY_PREFIXES: list[str] = _CONSTANTS['reply_prefixes']
 _FORWARD_PREFIXES: list[str] = _CONSTANTS['forward_prefixes']
 _REWARD_KEYWORDS: list[str] = _CONSTANTS['reward_keywords']
 _RESEND_MARKERS: list[str] = _CONSTANTS['resend_markers']
+# 카테고리별로 내 알림 메일을 같이 받을 주소. 다른 사람 주소라 git에 올라가지 않는 constants.json에 둔다
+_CATEGORY_FORWARD_ADDRESSES: dict[str, list[str]] = _CONSTANTS['category_forward_addresses']
 _TASK_PRIORITY: dict[tuple, int] = {
     (k.rsplit('_', 1)[0], k.rsplit('_', 1)[1] == 'true'): v
     for k, v in _CONSTANTS['task_priority'].items()
@@ -905,7 +907,14 @@ def _build_email_header(email_) -> str:
 
 
 def _send_notifications(email_, header, sender, summary) -> None:
-    true_email.self_email(header, f'{sender}\n\n{summary}\n\n\n{email_["body"]}')
+    body = f'{sender}\n\n{summary}\n\n\n{email_["body"]}'
+    true_email.self_email(header, body)
+    for address in _CATEGORY_FORWARD_ADDRESSES.get(email_['category'], []):
+        try:
+            true_email.send_email(header, body, address)
+        except Exception:
+            # 여기서 raise하면 처리 완료 기록 전이라 다음 실행에서 내 알림과 일정이 다시 만들어진다
+            logging.exception(f'{address}로 알림 전달 실패: {header}')
     if (email_["category"] in ['답장', '멘션', '연구실', '기프티콘']) and email_['to_me'] and email_.get('lab category', '중요') == '중요':
         true_line.send_text(f'{header}\n\n{sender}\n\n{summary}')
 
